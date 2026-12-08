@@ -2,12 +2,12 @@
 
 namespace Apps.AdobeWorkfront.Models.Dtos;
 
-public class FilterDto
+public record FilterDto
 {
     [JsonProperty("fieldName")]
     public string FieldName { get; set; } = string.Empty;
 
-    [JsonProperty("fieldValue")]
+    [JsonProperty("fieldValue", NullValueHandling = NullValueHandling.Ignore)]
     public string FieldValue { get; set; } = string.Empty;
     
     [JsonProperty("comparison")]

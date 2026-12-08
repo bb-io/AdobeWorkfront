@@ -3,6 +3,7 @@ using Apps.AdobeWorkfront.Models.Dtos;
 using Apps.AdobeWorkfront.Webhooks.Bridge;
 using Blackbird.Applications.Sdk.Common;
 using Blackbird.Applications.Sdk.Common.Authentication;
+using Blackbird.Applications.Sdk.Common.Exceptions;
 using Blackbird.Applications.Sdk.Common.Invocation;
 using Blackbird.Applications.Sdk.Common.Webhooks;
 using RestSharp;
@@ -21,6 +22,13 @@ public abstract class BaseWebhookHandler(InvocationContext invocationContext)
     protected abstract string EventType { get; }
 
     protected virtual List<FilterDto> Filters => new();
+    
+    protected virtual string? ObjectId => null;
+
+    protected static List<FilterDto> ProjectFilter(string? projectId) =>
+        string.IsNullOrWhiteSpace(projectId)
+            ? []
+            : [new FilterDto { FieldName = "projectID", FieldValue = projectId, Comparison = "eq" }];
 
     public async Task SubscribeAsync(IEnumerable<AuthenticationCredentialsProvider> authenticationCredentialsProvider, Dictionary<string, string> values)
     {
@@ -32,6 +40,7 @@ public abstract class BaseWebhookHandler(InvocationContext invocationContext)
             {
                 ObjCode = ObjectCode,
                 EventType = EventType,
+                ObjId = ObjectId,
                 Url = _bridgeService.BridgeServiceUrl,
                 AuthToken = BuildAuthToken(),
                 Filters = Filters
@@ -73,7 +82,17 @@ public abstract class BaseWebhookHandler(InvocationContext invocationContext)
     {
         var request = new RestRequest("/attask/eventsubscription/api/v1/subscriptions", Method.Post)
             .AddJsonBody(webhookRequest);
-        return await apiClient.ExecuteWithErrorHandling<CreateWebhookResponseDto>(request);
+        
+        try
+        {
+            return await apiClient.ExecuteWithErrorHandling<CreateWebhookResponseDto>(request);
+        }
+        catch (PluginApplicationException ex) when (ex.Message.Contains("User subscriptions must specify a nonempty objId", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new PluginMisconfigurationException(
+                "Non-admin Workfront users must select a Project ID or Task ID for this event " +
+                "or reconnect as a System Administrator.");
+        }
     }
 
     private async Task DeleteWebhookSubscription(Client apiClient, string subscriptionId)
@@ -88,8 +107,9 @@ public abstract class BaseWebhookHandler(InvocationContext invocationContext)
         var webhook = subscriptions.Subscriptions.FirstOrDefault(w => 
             w.ObjCode == ObjectCode && 
             w.EventType == EventType && 
+            string.Equals(w.ObjId, ObjectId, StringComparison.OrdinalIgnoreCase) &&
             w.Filters.Count == Filters.Count &&
-            (Filters.Count == 0 || Filters.All(f => w.Filters.Any(wf => wf.FieldName == f.FieldName && wf.Comparison == f.Comparison))) &&
+            Filters.All(w.Filters.Contains) &&
             w.Url.StartsWith(InvocationContext.UriInfo.BridgeServiceUrl.ToString().TrimEnd('/')));
         
         return webhook;
