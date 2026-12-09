@@ -6,7 +6,6 @@ using Blackbird.Applications.Sdk.Common.Authentication;
 using Blackbird.Applications.Sdk.Common.Exceptions;
 using Blackbird.Applications.Sdk.Common.Invocation;
 using Blackbird.Applications.Sdk.Common.Webhooks;
-using Blackbird.Applications.Sdk.Utils.Extensions.Http;
 using RestSharp;
 
 namespace Apps.AdobeWorkfront.Webhooks.Handlers;
@@ -79,10 +78,10 @@ public abstract class BaseWebhookHandler(InvocationContext invocationContext)
         return await apiClient.ExecuteWithErrorHandling<WebhookSubscriptionsResponseDto>(request);
     }
 
-    private static async Task<CreateWebhookResponseDto> CreateWebhookSubscription(Client apiClient, CreateWebhookRequestDto webhookRequest)
+    private async Task<CreateWebhookResponseDto> CreateWebhookSubscription(Client apiClient, CreateWebhookRequestDto webhookRequest)
     {
         var request = new RestRequest("/attask/eventsubscription/api/v1/subscriptions", Method.Post)
-            .WithJsonBody(webhookRequest);
+            .AddJsonBody(webhookRequest);
         
         try
         {
