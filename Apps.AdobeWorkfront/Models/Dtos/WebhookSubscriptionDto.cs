@@ -26,7 +26,7 @@ public class WebhookSubscriptionDto
     public string ObjCode { get; set; } = default!;
     
     [JsonProperty("objId")]
-    public string? ObjId { get; set; }
+    public string ObjId { get; set; } = default!;
     
     [JsonProperty("url")]
     public string Url { get; set; } = default!;
@@ -72,9 +72,6 @@ public class CreateWebhookRequestDto
     
     [JsonProperty("filters")]
     public List<FilterDto> Filters { get; set; } = new();
-    
-    [JsonProperty("objId", NullValueHandling = NullValueHandling.Ignore)]
-    public string? ObjId { get; set; } 
 }
 
 public class CreateWebhookResponseDto
