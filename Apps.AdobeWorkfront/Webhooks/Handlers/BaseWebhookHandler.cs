@@ -108,7 +108,7 @@ public abstract class BaseWebhookHandler(InvocationContext invocationContext)
         var webhook = subscriptions.Subscriptions.FirstOrDefault(w => 
             w.ObjCode == ObjectCode && 
             w.EventType == EventType && 
-            string.Equals(w.ObjId, ObjectId, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(w.ObjId ?? string.Empty, ObjectId ?? string.Empty, StringComparison.OrdinalIgnoreCase) &&
             w.Filters.Count == Filters.Count &&
             Filters.All(w.Filters.Contains) &&
             w.Url.StartsWith(InvocationContext.UriInfo.BridgeServiceUrl.ToString().TrimEnd('/')));
