@@ -3,6 +3,7 @@ using Apps.AdobeWorkfront.Models.Dtos;
 using Apps.AdobeWorkfront.Webhooks.Bridge;
 using Blackbird.Applications.Sdk.Common;
 using Blackbird.Applications.Sdk.Common.Authentication;
+using Blackbird.Applications.Sdk.Common.Exceptions;
 using Blackbird.Applications.Sdk.Common.Invocation;
 using Blackbird.Applications.Sdk.Common.Webhooks;
 using RestSharp;
@@ -69,11 +70,21 @@ public abstract class BaseWebhookHandler(InvocationContext invocationContext)
         return await apiClient.ExecuteWithErrorHandling<WebhookSubscriptionsResponseDto>(request);
     }
 
-    private async Task<CreateWebhookResponseDto> CreateWebhookSubscription(Client apiClient, CreateWebhookRequestDto webhookRequest)
+    private static async Task<CreateWebhookResponseDto> CreateWebhookSubscription(Client apiClient, CreateWebhookRequestDto webhookRequest)
     {
         var request = new RestRequest("/attask/eventsubscription/api/v1/subscriptions", Method.Post)
             .AddJsonBody(webhookRequest);
-        return await apiClient.ExecuteWithErrorHandling<CreateWebhookResponseDto>(request);
+
+        try
+        {
+            return await apiClient.ExecuteWithErrorHandling<CreateWebhookResponseDto>(request);
+        }
+        catch (PluginApplicationException ex) when (ex.Message.Contains("User subscriptions must specify a nonempty objId", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new PluginMisconfigurationException(
+                "Your Workfront user isn't a System Administrator. Event triggers require a connection " +
+                "with a System Administrator access level. Please reconnect using an admin user.");
+        }
     }
 
     private async Task DeleteWebhookSubscription(Client apiClient, string subscriptionId)
