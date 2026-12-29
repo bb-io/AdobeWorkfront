@@ -17,17 +17,6 @@ public static class AuthenticationCredentialsProviderExtensions
         return baseUrlProvider.Value.TrimEnd('/');
     }
     
-    public static string GetTokenType(this IEnumerable<AuthenticationCredentialsProvider> credentialsProviders)
-    {
-        var tokenTypeProvider = credentialsProviders.Get(CredNames.TokenType);
-        if(string.IsNullOrEmpty(tokenTypeProvider?.Value))
-        {
-            throw new Exception("Token type is not provided in the authentication credentials.");
-        }
-        
-        return tokenTypeProvider.Value;
-    }
-    
     public static string GetAccessToken(this IEnumerable<AuthenticationCredentialsProvider> credentialsProviders)
     {
         var accessTokenProvider = credentialsProviders.Get(CredNames.AccessToken);

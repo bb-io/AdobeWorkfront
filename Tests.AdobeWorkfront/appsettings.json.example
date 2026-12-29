@@ -1,8 +1,7 @@
 {
   "ConnectionDefinition": {
     "baseUrl": "",
-    "access_token": "",
-    "token_type": "sessionID"
+    "access_token": ""
   },
   "TestFolder": "TestFiles"
 }
