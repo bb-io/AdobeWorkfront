@@ -1,4 +1,6 @@
 ﻿using System.Globalization;
+using System.Net.Http.Headers;
+using System.Text;
 using Apps.AdobeWorkfront.Constants;
 using Apps.AdobeWorkfront.Models.Dtos;
 using Blackbird.Applications.Sdk.Common;
@@ -44,8 +46,6 @@ public class OAuth2TokenService(InvocationContext invocationContext)
         var bodyParameters = new Dictionary<string, string>
         {
             { "grant_type", "refresh_token" },
-            { "client_id", values[CredNames.ClientId] },
-            { "client_secret", values[CredNames.ClientSecret] },
             { "refresh_token", refreshToken },
         };
         
@@ -61,9 +61,6 @@ public class OAuth2TokenService(InvocationContext invocationContext)
         var bodyParameters = new Dictionary<string, string>
         {
             { "grant_type", "authorization_code" },
-            { "client_id", values[CredNames.ClientId] },
-            { "client_secret", values[CredNames.ClientSecret] },
-            { "redirect_uri", $"{InvocationContext.UriInfo.BridgeServiceUrl.ToString().TrimEnd('/')}/AuthorizationCode" },
             { "code", code }
         };
         
@@ -95,38 +92,27 @@ public class OAuth2TokenService(InvocationContext invocationContext)
         {
             { CredNames.AccessToken, tokenDto.AccessToken },
             { CredNames.RefreshToken, tokenDto.RefreshToken },
-            { CredNames.ExpiresAt, expiresAtStr },
-            { "token_type", tokenDto.TokenType }
+            { CredNames.ExpiresAt, expiresAtStr }
         };
     }
 
-    private async Task<string> ExecuteTokenRequest(Dictionary<string, string> bodyParameters,
+    private static async Task<string> ExecuteTokenRequest(
+        Dictionary<string, string> bodyParameters,
         Dictionary<string, string> values,
         CancellationToken cancellationToken)
     {
+        string authHeaderRaw = $"{values[CredNames.ClientId]}:{values[CredNames.ClientSecret]}";
+        var authHeader = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes(authHeaderRaw)));
+        
         using var client = new HttpClient();
+        client.DefaultRequestHeaders.Authorization = authHeader;
+        
         using var content = new FormUrlEncodedContent(bodyParameters);
-        
-        var tokenUrl = GetTokenUrl(values);
-        using var response = await client.PostAsync(tokenUrl, content, cancellationToken);
+        using var response = await client.PostAsync(ImsConstants.TokenUrl, content, cancellationToken);
 
-        if (!response.IsSuccessStatusCode)
-        {
-            var errorContent = await response.Content.ReadAsStringAsync(cancellationToken);
-            var tokenErrorDto = JsonConvert.DeserializeObject<TokenErrorDto>(errorContent)!;
-            throw new Exception(tokenErrorDto.ToString());
-        }
-
-        return await response.Content.ReadAsStringAsync(cancellationToken);
-    }
-    
-    private string GetTokenUrl(Dictionary<string, string> values)
-    {
-        if(!values.TryGetValue(CredNames.BaseUrl, out var baseUrl))
-        {
-            throw new InvalidOperationException($"Base URL is not set. Values: {JsonConvert.SerializeObject(values)}");
-        }
-        
-        return $"{baseUrl.TrimEnd('/')}/integrations/oauth2/api/v1/token";
+        var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
+        return !response.IsSuccessStatusCode 
+            ? throw new PluginApplicationException($"Adobe token request failed ({(int)response.StatusCode}): {responseContent}") 
+            : responseContent;
     }
 }

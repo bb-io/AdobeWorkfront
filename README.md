@@ -16,27 +16,21 @@ Before you connect to Adobe Workfront, make sure you have the following:
 - Your Workfront instance must be **web-accessible** from the Blackbird platform (e.g., no restrictive firewall blocking access).
 - Your **Workfront domain (base URL)**. This is usually in the form:  
   `https://yourdomain.my.workfront.com`
-- An **OAuth2 application** created inside Workfront. The OAuth2 application will provide you with a **Client ID** and **Client Secret**, which are required to set up the connection in Blackbird.
+- An **OAuth Web App credential** created in [Adobe Developer Console](https://developer.adobe.com/console). It provides the **Client ID** and **Client Secret** required to set up the connection in Blackbird.
+- A **System Administrator** of your Adobe organization who can create this credential. Being a Workfront administrator is not enough.
 
-To create an OAuth2 application in Workfront:
+To create the credential in Adobe Developer Console:
 
-1. Log in to your Workfront instance.
-2. In the top-right corner, click the **grid icon** (the square of dots) and select **Setup**.  
-   ![open setup](docs/assets/oauth_provider_step_1.png)
-3. In the left-side menu, expand **System** and select **OAuth2 Applications**.  
-   ![oauth2 menu](docs/assets/oauth_provider_step_2.png)
-4. Click **Create app integration**.
-5. In the **New OAuth2 application** dialog, select **Web Application** as the authentication method.  
-   ![new oauth app](docs/assets/oauth_provider_step_3.png)
-6. Enter a name for the application (e.g., *Blackbird*).
-7. In the **Redirect URIs** section, add the following URI: `https://bridge.blackbird.io/api/AuthorizationCode`
-   ![redirect uri](docs/assets/oauth_provider_step_4.png)
-8. Adjust **token expiration settings** according to your needs
-9. Add client secret by clicking on **Add client secret** button.
-   ![client secret](docs/assets/oauth_provider_step_5.png)
-10. After creation, copy your **Client ID** and **Client Secret**.
+1. Log in to [Adobe Developer Console](https://developer.adobe.com/console) as a System Administrator.
+2. In the top-right corner, select the **organization** that your Workfront instance belongs to.
+3. Open **APIs and services**, search for **Adobe Workfront**, click **Create project**.
+4. Select **User Authentication**, then **OAuth Web App** and click **Next**.
+5. In **Default redirect URI**, enter: `https://bridge.blackbird.io/api/AuthorizationCode`
+6. In **Redirect URI pattern**, enter the following, including the backslashes: `https://bridge\.blackbird\.io/api/AuthorizationCode`
+7. Save the configured API. The scopes are assigned automatically, so you don't need to select any.
+8. Open the credential and copy your **Client ID** and **Client Secret**. Store the secret securely.
 
-> ⚠️ Important: The **Client Secret** is only shown once. Store it securely. If lost, you will need to generate a new secret by editing or recreating the app.
+> When you connect in Blackbird, sign in with an Adobe account that has access to your Workfront instance. Blackbird will have the same permissions as that user.
 
 Once you have your **Base URL**, **Client ID**, and **Client Secret**, you are ready to set up the connection in Blackbird.
 
@@ -46,13 +40,9 @@ Once you have your **Base URL**, **Client ID**, and **Client Secret**, you are r
 2. Click _Add Connection_.
 3. Name your connection for future reference, e.g., **My Workfront**.
 4. Fill in the following fields:
-
-   - **Base URL**: Your Workfront instance URL.  
-     Example: `https://your-adobe-workfront-domain.com`
-
-   - **Client ID**: The Client ID you obtained when creating your OAuth2 application in Workfront.
-
-   - **Client Secret**: The Client Secret you obtained when creating your OAuth2 application in Workfront.
+   - **Base URL**: Your Workfront instance URL. Example: `https://your-adobe-workfront-domain.com`
+   - **Client ID**: The Client ID of the OAuth Web App credential you created in Adobe Developer Console.
+   - **Client Secret**: The Client Secret of the same credential.
      > ⚠️ Important: This value is shown only once during app creation in Workfront. Make sure you have stored it securely.
 
 5. Click _Connect_.

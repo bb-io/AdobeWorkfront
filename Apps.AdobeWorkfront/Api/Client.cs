@@ -15,7 +15,7 @@ public class Client : BlackBirdRestClient
         BaseUrl = new Uri(credentialsProviders.GetBaseUrl())
     })
     {
-        this.AddDefaultHeader(credentialsProviders.GetTokenType(), credentialsProviders.GetAccessToken());
+        this.AddDefaultHeader("Authorization", $"Bearer {credentialsProviders.GetAccessToken()}");
     }
 
     public async Task<List<T>> Paginate<T>(RestRequest request)

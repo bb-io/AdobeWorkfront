@@ -4,9 +4,6 @@ namespace Apps.AdobeWorkfront.Models.Dtos;
 
 public class TokenDto
 {
-    [JsonProperty("token_type")]
-    public string TokenType { get; set; } = string.Empty;
-        
     [JsonProperty("access_token")]
     public string AccessToken { get; set; } = string.Empty;
     
